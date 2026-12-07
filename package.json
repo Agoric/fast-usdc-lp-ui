@@ -4,6 +4,7 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "test": "tsc -p tsconfig.test.json && node test/withdrawal.test.js",
     "dev": "vite",
     "build": "tsc && NODE_OPTIONS=--max-old-space-size=4096 vite build",
     "lint": "eslint .",
@@ -22,6 +23,7 @@
     "@agoric/web-components": "0.17.0",
     "@agoric/zoe": "0.26.3-u18.1",
     "@endo/eventual-send": "^1.2.8",
+    "@endo/far": "^1.1.9",
     "@eslint/js": "^9.17.0",
     "@interchain-ui/react": "1.21.18",
     "@tailwindcss/typography": "^0.5.16",
