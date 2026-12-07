@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.app.json",
+  "compilerOptions": {
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "allowImportingTsExtensions": false,
+    "noUnusedParameters": false,
+    "noEmit": false,
+    "outDir": ".test-build"
+  },
+  "include": ["src/utils/withdrawal.ts"]
+}

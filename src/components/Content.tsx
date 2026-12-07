@@ -13,6 +13,7 @@ import { useState, useRef, useEffect } from 'react';
 import Layout from './Layout';
 import PageHeading from './PageHeading';
 import { formatNumber } from '../utils/format';
+import { getAvailableToWithdraw } from '../utils/withdrawal';
 
 const Content = () => {
   const [activeTab, setActiveTab] = useState<'deposit' | 'withdraw'>('deposit');
@@ -102,16 +103,13 @@ const Content = () => {
       ? multiplyBy(fastLPBalance, shareWorth).value
       : null;
 
-  const unencumberedBalance =
-    metrics && shareWorth
-      ? shareWorth.numerator.value - metrics.encumberedBalance.value
-      : null;
-
   const availableToWithdraw =
-    unencumberedBalance !== null && maxAvailableToWithdraw !== null
-      ? unencumberedBalance < maxAvailableToWithdraw
-        ? unencumberedBalance
-        : maxAvailableToWithdraw
+    metrics && shareWorth && fastLPBalance
+      ? getAvailableToWithdraw(
+          shareWorth,
+          metrics.encumberedBalance,
+          fastLPBalance,
+        )
       : null;
 
   const poolShareBPS =
