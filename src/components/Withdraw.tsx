@@ -4,15 +4,12 @@ import { stringifyValue } from '@agoric/web-components';
 import { useState } from 'react';
 import clsx from 'clsx';
 import { toast } from 'react-toastify';
-import {
-  floorDivideBy,
-  floorMultiplyBy,
-} from '@agoric/zoe/src/contractSupport/ratio';
 import { Oval } from 'react-loader-spinner';
 import { IoIosSwap } from 'react-icons/io';
 import Shimmer from './Shimmer';
 import { formatNumber } from '../utils/format';
 import useToastStore from '../store/toast';
+import { makeWithdrawProposal } from '../utils/withdrawal';
 
 type Props = {
   availableToWithdraw: bigint | null;
@@ -30,13 +27,15 @@ const Withdraw = ({ availableToWithdraw, shareWorth }: Props) => {
   const { toastId, setToastId } = useToastStore();
 
   const lpTokenBrand = shareWorth?.denominator.brand;
+  const proposal =
+    value && shareWorth
+      ? makeWithdrawProposal(value, isLpInput, shareWorth)
+      : null;
 
   const maxLpTokens =
-    availableToWithdraw && shareWorth && usdcPurseAmount
-      ? floorDivideBy(
-          harden({ brand: usdcPurseAmount.brand, value: availableToWithdraw }),
-          shareWorth,
-        ).value
+    availableToWithdraw && shareWorth
+      ? makeWithdrawProposal(availableToWithdraw, false, shareWorth).give
+          .PoolShare.value
       : null;
 
   const isMaxExceeded =
@@ -49,6 +48,7 @@ const Withdraw = ({ availableToWithdraw, shareWorth }: Props) => {
     !value ||
     !shareWorth ||
     !usdcPurseAmount ||
+    !proposal ||
     isMaxExceeded ||
     !makeOffer ||
     !availableToWithdraw ||
@@ -72,46 +72,16 @@ const Withdraw = ({ availableToWithdraw, shareWorth }: Props) => {
   const toggleInputType = () => {
     if (!shareWorth || !usdcPurseAmount?.brand || !lpTokenBrand) return;
 
-    if (value) {
-      if (isLpInput) {
-        // Convert LP to USDC
-        const lpAmount = harden({ brand: lpTokenBrand, value });
-        const usdcAmount = floorMultiplyBy(lpAmount, shareWorth);
-        setValue(usdcAmount.value);
-      } else {
-        // Convert USDC to LP
-        const usdcAmount = harden({ brand: usdcPurseAmount.brand, value });
-        const lpAmount = floorDivideBy(usdcAmount, shareWorth);
-        setValue(lpAmount.value);
-      }
+    if (proposal) {
+      setValue(
+        isLpInput ? proposal.want.USDC.value : proposal.give.PoolShare.value,
+      );
     }
     setIsLpInput(!isLpInput);
   };
 
   const executeOffer = () => {
-    if (inProgress || !usdcPurseAmount?.brand || !shareWorth || !lpTokenBrand)
-      return;
-
-    // Calculate amounts based on input type
-    const usdcAmount = isLpInput
-      ? floorMultiplyBy(harden({ brand: lpTokenBrand, value }), shareWorth)
-      : harden({ brand: usdcPurseAmount.brand, value });
-
-    const lpAmount = isLpInput
-      ? harden({ brand: lpTokenBrand, value })
-      : floorDivideBy(
-          harden({ brand: usdcPurseAmount.brand, value }),
-          shareWorth,
-        );
-
-    const proposal = {
-      give: {
-        PoolShare: lpAmount,
-      },
-      want: {
-        USDC: usdcAmount,
-      },
-    };
+    if (inProgress || isDisabled || !proposal) return;
 
     const invitationSpec = {
       source: 'agoricContract',
@@ -245,18 +215,12 @@ const Withdraw = ({ availableToWithdraw, shareWorth }: Props) => {
             width="80px"
             className="inline-block align-middle ml-1 -mt-[2px]"
           />
-        ) : value && usdcPurseAmount?.brand ? (
+        ) : proposal ? (
           formatNumber(
             stringifyValue(
               isLpInput
-                ? floorMultiplyBy(
-                    harden({ brand: lpTokenBrand, value }),
-                    shareWorth,
-                  ).value
-                : floorDivideBy(
-                    harden({ brand: usdcPurseAmount.brand, value }),
-                    shareWorth,
-                  ).value,
+                ? proposal.want.USDC.value
+                : proposal.give.PoolShare.value,
               'nat',
               6,
             ),
